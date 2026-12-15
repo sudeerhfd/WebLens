@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Ana Sayfa')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('home')}"></header>
+
+<main class="container">
+    <section class="hero-card">
+        <h1>Web Sitenizin Kalitesini Saniyeler İçinde Analiz Edin</h1>
+        <p>
+            WebLens; performans, erişilebilirlik, kullanılabilirlik ve güvenlik başlıklarını inceleyerek
+            ağırlıklı kalite puanı üretir ve önceliklendirilmiş iyileştirme önerileri sunar.
+        </p>
+
+        <form id="analyzeForm" th:action="@{/analyze}" th:object="${analysisRequest}" method="post" class="analyze-form">
+            <input id="urlInput"
+                   type="text"
+                   th:field="*{url}"
+                   class="analyze-input"
+                   placeholder="Örn: https://example.com"
+                   required>
+            <button id="analyzeSubmitBtn" type="submit" class="btn btn-accent">
+                <span class="spinner"></span>
+                <span class="btn-text">Analizi Başlat</span>
+            </button>
+        </form>
+
+        <div class="sample-chips">
+            <span>Hızlı örnekler:</span>
+            <button type="button" class="chip-btn" data-sample-url="https://example.com">example.com</button>
+            <button type="button" class="chip-btn" data-sample-url="https://spring.io">spring.io</button>
+            <button type="button" class="chip-btn" data-sample-url="https://www.wikipedia.org">wikipedia.org</button>
+        </div>
+    </section>
+
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+    <div th:if="${#fields.hasErrors('analysisRequest.url')}" class="alert alert-error"
+         th:errors="${analysisRequest.url}"></div>
+
+    <section class="grid grid-4" style="margin-bottom: 28px;">
+        <div class="card">
+            <div class="card-title">
+                <span>Performans</span>
+                <span class="category-badge">%30 Ağırlık</span>
+            </div>
+            <p class="stat-label">Yanıt süresi, HTML boyutu, harici kaynak sayısı, oluşturmayı engelleyen scriptler ve önbellek.</p>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <span>Erişilebilirlik</span>
+                <span class="category-badge">%30 Ağırlık</span>
+            </div>
+            <p class="stat-label">Görsel alt metinleri, başlık hiyerarşisi, form etiketleri, lang özniteliği ve sayfa başlığı.</p>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <span>Kullanılabilirlik</span>
+                <span class="category-badge">%25 Ağırlık</span>
+            </div>
+            <p class="stat-label">Boş/kırık bağlantılar, buton açıklamaları, mobil viewport uyumluluğu ve metadata.</p>
+        </div>
+        <div class="card">
+            <div class="card-title">
+                <span>Güvenlik</span>
+                <span class="category-badge">%15 Ağırlık</span>
+            </div>
+            <p class="stat-label">HTTPS kullanımı, HSTS, CSP, X-Content-Type-Options, clickjacking koruması ve mixed content.</p>
+        </div>
+    </section>
+
+    <section class="grid grid-2" style="margin-bottom: 28px;">
+        <div class="card">
+            <div class="stat-value" th:text="${totalAnalyses}">0</div>
+            <div class="stat-label">Tamamlanan Toplam Analiz</div>
+        </div>
+        <div class="card">
+            <div class="stat-value" th:text="${averageScore}">0.0</div>
+            <div class="stat-label">Ortalama Kalite Puanı (100 üzerinden)</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-title">
+            <span>Son Analizler</span>
+            <a th:href="@{/history}" class="btn btn-outline btn-sm">Tüm Geçmişi Gör</a>
+        </div>
+
+        <div th:if="${#lists.isEmpty(recentAnalyses)}" class="stat-label">
+            Henüz kayıtlı bir analiz bulunmuyor. Yukarıya bir URL girerek ilk analizi başlatabilirsiniz.
+        </div>
+
+        <div th:if="${!#lists.isEmpty(recentAnalyses)}" class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Web Sitesi</th>
+                    <th>Genel Puan</th>
+                    <th>Yanıt Süresi</th>
+                    <th>Bulgular</th>
+                    <th>Tarih</th>
+                    <th>İşlem</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="item : ${recentAnalyses}">
+                    <td th:text="'#' + ${item.id}">#1</td>
+                    <td class="url-cell">
+                        <a th:href="@{/analyses/{id}(id=${item.id})}" th:text="${item.url}">https://example.com</a>
+                    </td>
+                    <td>
+                        <span class="score-pill"
+                              th:classappend="${item.overallScore >= 80} ? 'score-good' : (${item.overallScore >= 55} ? 'score-medium' : 'score-poor')"
+                              th:text="${#numbers.formatDecimal(item.overallScore, 1, 1)}">82.5</span>
+                    </td>
+                    <td th:text="${item.responseTimeMs != null ? item.responseTimeMs + ' ms' : '-'}">120 ms</td>
+                    <td th:text="${item.findingCount} + ' bulgu'">3 bulgu</td>
+                    <td th:text="${#temporals.format(item.createdAt, 'dd.MM.yyyy HH:mm')}">15.12.2026</td>
+                    <td>
+                        <a th:href="@{/analyses/{id}(id=${item.id})}" class="btn btn-outline btn-sm">Detay</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

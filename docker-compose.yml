@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: weblens-postgres
+    environment:
+      POSTGRES_DB: weblens
+      POSTGRES_USER: weblens
+      POSTGRES_PASSWORD: weblens_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - weblens_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U weblens -d weblens"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  weblens:
+    build: .
+    container_name: weblens-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/weblens
+      SPRING_DATASOURCE_USERNAME: weblens
+      SPRING_DATASOURCE_PASSWORD: weblens_secret
+    ports:
+      - "8080:8080"
+
+volumes:
+  weblens_pgdata:

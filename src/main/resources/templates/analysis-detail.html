@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analiz Detayı')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('history')}"></header>
+
+<main class="container">
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+    <div class="card" style="margin-bottom: 24px;">
+        <div class="card-title">
+            <div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);" th:text="'Analiz #' + ${analysis.id}">Analiz #1</div>
+                <div style="font-size: 1.25rem; word-break: break-all;" th:text="${analysis.url}">https://example.com</div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a th:href="@{/}" class="btn btn-outline btn-sm">Yeni Analiz</a>
+                <a th:href="@{/compare(firstId=${analysis.id})}" class="btn btn-primary btn-sm">Karşılaştır</a>
+            </div>
+        </div>
+
+        <div class="grid grid-3" style="align-items: center;">
+            <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 140 140" th:attr="data-gauge-score=${analysis.overallScore}">
+                    <circle cx="70" cy="70" r="58" fill="none" stroke="#e2e8f0" stroke-width="12"/>
+                    <circle class="gauge-progress" cx="70" cy="70" r="58" fill="none"
+                            stroke="#10b981" stroke-width="12" stroke-linecap="round"
+                            transform="rotate(-90 70 70)"/>
+                    <text class="gauge-text" x="70" y="75" text-anchor="middle"
+                          font-size="26" font-weight="800" fill="#0f172a">0.0</text>
+                </svg>
+                <div class="stat-label">Genel Kalite Puanı</div>
+            </div>
+
+            <div class="grid grid-2" style="grid-column: span 2;">
+                <div class="card" style="box-shadow: none; background: var(--surface-muted);">
+                    <div class="stat-value" th:text="${analysis.responseTimeMs != null ? analysis.responseTimeMs + ' ms' : '-'}">0 ms</div>
+                    <div class="stat-label">Yanıt Süresi</div>
+                </div>
+                <div class="card" style="box-shadow: none; background: var(--surface-muted);">
+                    <div class="stat-value" th:text="${analysis.htmlSizeBytes != null ? #numbers.formatDecimal(analysis.htmlSizeBytes / 1024.0, 1, 1) + ' KB' : '-'}">0 KB</div>
+                    <div class="stat-label">HTML Boyutu</div>
+                </div>
+                <div class="card" style="box-shadow: none; background: var(--surface-muted);">
+                    <div class="stat-value" th:text="${analysis.httpStatusCode != null ? analysis.httpStatusCode : '-'}">200</div>
+                    <div class="stat-label">HTTP Durum Kodu</div>
+                </div>
+                <div class="card" style="box-shadow: none; background: var(--surface-muted);">
+                    <div class="stat-value" th:text="${#lists.size(analysis.findings)}">0</div>
+                    <div class="stat-label">Toplam Bulgu</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="grid grid-4" style="margin-bottom: 24px;">
+        <div class="card" th:each="cat : ${categories}">
+            <div class="card-title">
+                <span th:text="${cat.displayName}">Kategori</span>
+                <span class="score-pill"
+                      th:with="catScore=${analysis.categoryScores[cat.key]}"
+                      th:classappend="${catScore >= 80} ? 'score-good' : (${catScore >= 55} ? 'score-medium' : 'score-poor')"
+                      th:text="${#numbers.formatDecimal(catScore, 1, 1)}">90.0</span>
+            </div>
+            <div class="stat-label" th:text="'Ağırlık: %' + ${#numbers.formatInteger(cat.weight * 100, 1)}">Ağırlık: %30</div>
+            <div class="progress-track">
+                <div class="progress-fill" th:attr="data-score-bar=${analysis.categoryScores[cat.key]}"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid grid-2" style="margin-bottom: 24px;">
+        <div class="card">
+            <div class="card-title">Kategori Puan Dağılımı</div>
+            <div class="chart-box">
+                <canvas id="categoryChart"
+                        th:attr="data-performance=${analysis.categoryScores['performance']},
+                                 data-accessibility=${analysis.categoryScores['accessibility']},
+                                 data-usability=${analysis.categoryScores['usability']},
+                                 data-security=${analysis.categoryScores['security']}"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Önem Derecesine Göre Bulgular</div>
+            <div class="grid grid-2" style="margin-top: 8px;">
+                <div class="finding-item" style="margin-bottom: 0;">
+                    <span class="severity-badge sev-CRITICAL">Kritik (-10)</span>
+                    <div class="stat-value" style="margin-top: 8px;" th:text="${analysis.severityCounts['CRITICAL']}">0</div>
+                </div>
+                <div class="finding-item" style="margin-bottom: 0;">
+                    <span class="severity-badge sev-HIGH">Yüksek (-7)</span>
+                    <div class="stat-value" style="margin-top: 8px;" th:text="${analysis.severityCounts['HIGH']}">0</div>
+                </div>
+                <div class="finding-item" style="margin-bottom: 0;">
+                    <span class="severity-badge sev-MEDIUM">Orta (-4)</span>
+                    <div class="stat-value" style="margin-top: 8px;" th:text="${analysis.severityCounts['MEDIUM']}">0</div>
+                </div>
+                <div class="finding-item" style="margin-bottom: 0;">
+                    <span class="severity-badge sev-LOW">Düşük (-1)</span>
+                    <div class="stat-value" style="margin-top: 8px;" th:text="${analysis.severityCounts['LOW']}">0</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-title">
+            <span>Tespit Edilen Sorunlar ve İyileştirme Önerileri</span>
+            <span class="stat-label" th:text="${#lists.size(findings)} + ' kayıt gösteriliyor'">0 kayıt</span>
+        </div>
+
+        <form th:action="@{/analyses/{id}(id=${analysis.id})}" method="get" class="filter-bar">
+            <select name="category" class="select-input">
+                <option value="">Tüm Kategoriler</option>
+                <option th:each="cat : ${categories}"
+                        th:value="${cat.name()}"
+                        th:text="${cat.displayName}"
+                        th:selected="${selectedCategory == cat}"></option>
+            </select>
+            <select name="severity" class="select-input">
+                <option value="">Tüm Önem Dereceleri</option>
+                <option th:each="sev : ${severities}"
+                        th:value="${sev.name()}"
+                        th:text="${sev.displayName}"
+                        th:selected="${selectedSeverity == sev}"></option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Filtrele</button>
+            <a th:href="@{/analyses/{id}(id=${analysis.id})}" class="btn btn-outline btn-sm">Sıfırla</a>
+        </form>
+
+        <div th:if="${#lists.isEmpty(findings)}" class="alert alert-success">
+            Seçili filtreler için herhangi bir sorun tespit edilmedi.
+        </div>
+
+        <div th:each="finding : ${findings}" class="finding-item">
+            <div class="finding-header">
+                <span class="finding-title" th:text="${finding.title}">Bulgu Başlığı</span>
+                <div style="display: flex; gap: 6px;">
+                    <span class="category-badge" th:text="${finding.categoryDisplayName}">Performans</span>
+                    <span class="severity-badge"
+                          th:classappend="'sev-' + ${finding.severity.name()}"
+                          th:text="${finding.severityDisplayName} + ' (-' + ${finding.penalty} + ')'">Yüksek</span>
+                </div>
+            </div>
+            <p class="finding-desc" th:text="${finding.description}">Açıklama</p>
+            <div class="finding-rec">
+                <strong>Öneri:</strong> <span th:text="${finding.recommendation}">Çözüm önerisi</span>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

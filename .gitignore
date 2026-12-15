@@ -1,0 +1,25 @@
+# Compiled & Build outputs
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse / VS Code
+.classpath
+.project
+.settings/
+.vscode/
+
+# Logs & Local DB files
+*.log
+*.mv.db
+*.trace.db
+
+# OS files
+.DS_Store
+Thumbs.db

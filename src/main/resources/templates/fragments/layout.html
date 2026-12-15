@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | WebLens'">WebLens</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/logo.svg}">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header class="navbar" th:fragment="navbar(activePage)">
+    <div class="container navbar-inner">
+        <a th:href="@{/}" class="brand">
+            <img th:src="@{/images/logo.svg}" alt="WebLens Logo">
+            <span>WebLens</span>
+            <span class="brand-badge">Java 21 · Spring Boot</span>
+        </a>
+        <nav class="nav-links">
+            <a th:href="@{/}" th:classappend="${activePage == 'home'} ? 'active'">Ana Sayfa</a>
+            <a th:href="@{/history}" th:classappend="${activePage == 'history'} ? 'active'">Analiz Geçmişi</a>
+            <a th:href="@{/compare}" th:classappend="${activePage == 'compare'} ? 'active'">Karşılaştır</a>
+            <a th:href="@{/swagger-ui.html}" target="_blank">API Docs</a>
+        </nav>
+    </div>
+</header>
+
+<footer th:fragment="footer">
+    <div class="container footer-inner">
+        <span>WebLens – Intelligent Website Quality Analysis Platform</span>
+        <span>Performans · Erişilebilirlik · Kullanılabilirlik · Güvenlik</span>
+    </div>
+    <script th:src="@{/js/app.js}"></script>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analiz Karşılaştırma')}"></head>
+<body>
+
+<header th:replace="~{fragments/layout :: navbar('compare')}"></header>
+
+<main class="container">
+    <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+    <div class="card" style="margin-bottom: 24px;">
+        <div class="card-title">İki Analizi Karşılaştır</div>
+        <form th:action="@{/compare}" method="get" class="filter-bar">
+            <select name="firstId" class="select-input" required>
+                <option value="">1. Analizi Seçin...</option>
+                <option th:each="item : ${analyses}"
+                        th:value="${item.id}"
+                        th:text="'#' + ${item.id} + ' — ' + ${item.url} + ' (' + ${#numbers.formatDecimal(item.overallScore, 1, 1)} + ')'"
+                        th:selected="${firstId != null and firstId == item.id}"></option>
+            </select>
+
+            <select name="secondId" class="select-input" required>
+                <option value="">2. Analizi Seçin...</option>
+                <option th:each="item : ${analyses}"
+                        th:value="${item.id}"
+                        th:text="'#' + ${item.id} + ' — ' + ${item.url} + ' (' + ${#numbers.formatDecimal(item.overallScore, 1, 1)} + ')'"
+                        th:selected="${secondId != null and secondId == item.id}"></option>
+            </select>
+
+            <button type="submit" class="btn btn-primary btn-sm">Karşılaştır</button>
+        </form>
+    </div>
+
+    <div th:if="${comparison != null}">
+        <div class="alert alert-info" th:text="${comparison.summaryMessage}"></div>
+
+        <section class="grid grid-3" style="margin-bottom: 24px;">
+            <div class="card">
+                <div class="stat-label" th:text="'1. Analiz (#' + ${comparison.first.id} + ')'">1. Analiz</div>
+                <div style="font-weight: 700; margin: 4px 0 8px; word-break: break-all;" th:text="${comparison.first.url}">url1</div>
+                <div class="stat-value" th:text="${#numbers.formatDecimal(comparison.first.overallScore, 1, 1)}">0.0</div>
+                <div class="stat-label" th:text="${comparison.first.findingCount} + ' bulgu'">0 bulgu</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label" th:text="'2. Analiz (#' + ${comparison.second.id} + ')'">2. Analiz</div>
+                <div style="font-weight: 700; margin: 4px 0 8px; word-break: break-all;" th:text="${comparison.second.url}">url2</div>
+                <div class="stat-value" th:text="${#numbers.formatDecimal(comparison.second.overallScore, 1, 1)}">0.0</div>
+                <div class="stat-label" th:text="${comparison.second.findingCount} + ' bulgu'">0 bulgu</div>
+            </div>
+
+            <div class="card">
+                <div class="stat-label">Genel Puan Farkı (2. - 1.)</div>
+                <div class="stat-value"
+                     th:classappend="${comparison.overallScoreDelta > 0} ? 'delta-pos' : (${comparison.overallScoreDelta < 0} ? 'delta-neg' : 'delta-zero')"
+                     th:text="${comparison.overallScoreDelta > 0 ? '+' + #numbers.formatDecimal(comparison.overallScoreDelta, 1, 1) : #numbers.formatDecimal(comparison.overallScoreDelta, 1, 1)}">+0.0</div>
+                <div class="stat-label"
+                     th:text="'Bulgu farkı: ' + (${comparison.findingCountDelta > 0 ? '+' + comparison.findingCountDelta : comparison.findingCountDelta})">Bulgu farkı</div>
+            </div>
+        </section>
+
+        <section class="grid grid-2">
+            <div class="card">
+                <div class="card-title">Kategori Karşılaştırma Grafiği</div>
+                <div class="chart-box">
+                    <canvas id="compareChart"
+                            th:attr="data-first-label=${'#' + comparison.first.id},
+                                     data-second-label=${'#' + comparison.second.id},
+                                     data-first-overall=${comparison.first.overallScore},
+                                     data-first-performance=${comparison.first.categoryScores['performance']},
+                                     data-first-accessibility=${comparison.first.categoryScores['accessibility']},
+                                     data-first-usability=${comparison.first.categoryScores['usability']},
+                                     data-first-security=${comparison.first.categoryScores['security']},
+                                     data-second-overall=${comparison.second.overallScore},
+                                     data-second-performance=${comparison.second.categoryScores['performance']},
+                                     data-second-accessibility=${comparison.second.categoryScores['accessibility']},
+                                     data-second-usability=${comparison.second.categoryScores['usability']},
+                                     data-second-security=${comparison.second.categoryScores['security']}"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Kategori Bazlı Fark Tablosu</div>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Kategori</th>
+                        <th>1. Analiz</th>
+                        <th>2. Analiz</th>
+                        <th>Fark</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="cat : ${categories}"
+                        th:with="s1=${comparison.first.categoryScores[cat.key]},
+                                 s2=${comparison.second.categoryScores[cat.key]},
+                                 delta=${comparison.categoryScoreDeltas[cat.key]}">
+                        <td th:text="${cat.displayName}">Kategori</td>
+                        <td th:text="${#numbers.formatDecimal(s1, 1, 1)}">0.0</td>
+                        <td th:text="${#numbers.formatDecimal(s2, 1, 1)}">0.0</td>
+                        <td>
+                            <span th:classappend="${delta > 0} ? 'delta-pos' : (${delta < 0} ? 'delta-neg' : 'delta-zero')"
+                                  th:text="${delta > 0 ? '+' + #numbers.formatDecimal(delta, 1, 1) : #numbers.formatDecimal(delta, 1, 1)}">0.0</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
